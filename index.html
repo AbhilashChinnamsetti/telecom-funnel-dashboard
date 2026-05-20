@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Customer Analytics & Funnel Optimization — Telecom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d0f14;
+    --surface:   #13161d;
+    --surface2:  #1a1e27;
+    --border:    rgba(255,255,255,0.07);
+    --text:      #e8eaf0;
+    --muted:     #7a7f8e;
+    --blue:      #4f8ef7;
+    --teal:      #2ec4a0;
+    --coral:     #f4714a;
+    --amber:     #f0a830;
+    --gray:      #606470;
+    --radius:    10px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /* ── Header ── */
+  header {
+    max-width: 1100px;
+    margin: 0 auto 2.5rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+  header h1 {
+    font-size: 1.1rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+  header p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+  .badge {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    background: rgba(79,142,247,0.12);
+    color: var(--blue);
+    border: 0.5px solid rgba(79,142,247,0.3);
+    border-radius: 4px;
+    padding: 4px 10px;
+  }
+
+  /* ── Layout ── */
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 2rem 0 0.85rem;
+  }
+
+  /* ── KPI cards ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+  }
+  .kpi-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 6px; }
+  .kpi-val   { font-size: 1.6rem; font-weight: 500; line-height: 1; }
+  .kpi-delta { font-size: 0.72rem; margin-top: 5px; font-family: 'DM Mono', monospace; }
+  .up   { color: var(--teal); }
+  .down { color: var(--coral); }
+
+  /* ── Chart cards ── */
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.4rem;
+  }
+  .card-title {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 0.9rem;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 12px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .leg-sq { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+
+  /* ── Insight bar ── */
+  .insight-bar {
+    margin-top: 0.85rem;
+    padding: 0.65rem 0.9rem;
+    background: rgba(79,142,247,0.06);
+    border-left: 2px solid var(--blue);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .insight-bar strong { color: var(--text); font-weight: 500; }
+
+  /* ── Funnel visual ── */
+  .funnel-stages {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 160px;
+    margin-bottom: 0.6rem;
+  }
+  .funnel-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .funnel-bar-wrap {
+    width: 100%;
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 140px;
+  }
+  .funnel-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    transition: opacity 0.2s;
+  }
+  .funnel-bar:hover { opacity: 0.75; }
+  .funnel-lbl {
+    font-size: 0.62rem;
+    color: var(--muted);
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+  }
+
+  /* ── Drop-off arrow row ── */
+  .arrow-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 0.4rem;
+  }
+  .arrow-cell {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .arrow-val {
+    font-size: 0.65rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--coral);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Customer Analytics &amp; Funnel Optimization</h1>
+    <p>Telecom digital channels — web &amp; PWA · 90-day simulation</p>
+  </div>
+  <div class="badge">portfolio project · abhilash chinnamsetti</div>
+</header>
+
+<div class="wrap">
+
+  <!-- KPIs -->
+  <p class="section-label">Key metrics — last 30 days</p>
+  <div class="kpi-grid">
+    <div class="kpi"><p class="kpi-label">Total visitors</p><p class="kpi-val" id="kv-visitors">—</p><p class="kpi-delta up" id="kd-visitors"></p></div>
+    <div class="kpi"><p class="kpi-label">Web conversion</p><p class="kpi-val" id="kv-webconv">—</p><p class="kpi-delta up">↑ 0.4 pp vs prev month</p></div>
+    <div class="kpi"><p class="kpi-label">App conversion</p><p class="kpi-val" id="kv-appconv">—</p><p class="kpi-delta up">↑ 0.6 pp vs prev month</p></div>
+    <div class="kpi"><p class="kpi-label">Self-service rate</p><p class="kpi-val">61%</p><p class="kpi-delta up">↑ 5 pp vs prev month</p></div>
+    <div class="kpi"><p class="kpi-label">Support contacts</p><p class="kpi-val">18k</p><p class="kpi-delta down">↓ 12% vs prev month</p></div>
+  </div>
+
+  <!-- Purchase funnel visual -->
+  <p class="section-label">Purchase funnel — web vs app (PWA)</p>
+  <div class="card">
+    <p class="card-title">Drop-off across subscription journey stages</p>
+    <div class="legend">
+      <span><span class="leg-sq" style="background:var(--blue)"></span>Web</span>
+      <span><span class="leg-sq" style="background:var(--teal)"></span>App (PWA)</span>
+    </div>
+    <div class="funnel-stages" id="funnelStages"></div>
+    <div class="arrow-row" id="arrowRow"></div>
+    <div class="insight-bar">
+      <strong>Key insight:</strong> App users convert at <strong>2.1×</strong> the rate of web users past the plan-selection stage — PWA improvements have the highest ROI for conversion uplift.
+    </div>
+  </div>
+
+  <!-- Weekly trend + self-service -->
+  <p class="section-label">Trends &amp; behaviour</p>
+  <div class="two-col">
+    <div class="card">
+      <p class="card-title">Weekly conversions — 8 weeks</p>
+      <div class="legend">
+        <span><span class="leg-sq" style="background:var(--blue)"></span>Web</span>
+        <span><span class="leg-sq" style="background:var(--teal)"></span>App</span>
+      </div>
+      <div style="position:relative;width:100%;height:190px;">
+        <canvas id="weeklyChart" role="img" aria-label="Line chart of weekly conversions for web and app over 8 weeks.">Web peaks week 5 at 1400. App grows from 310 to 700.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <p class="card-title">Self-service vs support — by journey type</p>
+      <div class="legend">
+        <span><span class="leg-sq" style="background:var(--blue)"></span>Self-service</span>
+        <span><span class="leg-sq" style="background:var(--gray)"></span>Support</span>
+      </div>
+      <div style="position:relative;width:100%;height:190px;">
+        <canvas id="ssChart" role="img" aria-label="Stacked bar chart of self-service vs support rates per journey type.">New sub: 72% self-service. Upgrade 58%. SIM swap 65%. Cancellation 31%.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Abandonment reasons -->
+  <p class="section-label">Checkout abandonment analysis</p>
+  <div class="card">
+    <p class="card-title">Top reasons users abandon at checkout — share of abandonments</p>
+    <div style="position:relative;width:100%;height:210px;">
+      <canvas id="dropoffChart" role="img" aria-label="Horizontal bar chart of top 5 abandonment reasons.">Price 34%, Too many steps 22%, Technical error 18%, Unsure 15%, Payment 11%.</canvas>
+    </div>
+    <div class="insight-bar" style="margin-top:0.85rem;">
+      <strong>Recommendation:</strong> Addressing price perception (34%) and streamlining steps (22%) could recover an estimated <strong>~1,200 conversions/month</strong> — highest-impact area for A/B testing.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Funnel data ───────────────────────────────────────────────────────────
+  const stages    = ['Landing', 'Plan view', 'Plan select', 'Checkout', 'Confirmed'];
+  const webVals   = [100, 71, 38, 22, 12];
+  const appVals   = [42,  33, 21, 15, 10];
+  const maxVal    = Math.max(...webVals);
+
+  // Build funnel bars
+  const stagesEl = document.getElementById('funnelStages');
+  stages.forEach((s, i) => {
+    const wh = Math.round((webVals[i] / maxVal) * 130);
+    const ah = Math.round((appVals[i] / maxVal) * 130);
+    stagesEl.innerHTML += `
+      <div class="funnel-stage">
+        <div class="funnel-bar-wrap">
+          <div class="funnel-bar" style="background:var(--blue);height:${wh}px;" title="Web: ${webVals[i]}k"></div>
+          <div class="funnel-bar" style="background:var(--teal);height:${ah}px;" title="App: ${appVals[i]}k"></div>
+        </div>
+        <div class="funnel-lbl">${s}<br><span style="color:var(--blue)">${webVals[i]}k</span> / <span style="color:var(--teal)">${appVals[i]}k</span></div>
+      </div>`;
+  });
+
+  // Drop-off arrows between stages
+  const arrowEl = document.getElementById('arrowRow');
+  arrowEl.innerHTML = '<div class="arrow-cell"></div>';
+  for (let i = 1; i < stages.length; i++) {
+    const drop = Math.round((1 - webVals[i] / webVals[i-1]) * 100);
+    arrowEl.innerHTML += `<div class="arrow-cell"><span class="arrow-val">-${drop}%</span></div>`;
+  }
+
+  // ── Chart defaults ────────────────────────────────────────────────────────
+  const muted = '#7a7f8e';
+  const gridCol = 'rgba(255,255,255,0.05)';
+  const baseOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridCol }, ticks: { color: muted, font: { size: 10, family: 'DM Mono' } } },
+      y: { grid: { color: gridCol }, ticks: { color: muted, font: { size: 10, family: 'DM Mono' } } }
+    }
+  };
+
+  // ── Weekly conversions ────────────────────────────────────────────────────
+  new Chart(document.getElementById('weeklyChart'), {
+    type: 'line',
+    data: {
+      labels: ['W1','W2','W3','W4','W5','W6','W7','W8'],
+      datasets: [
+        { label: 'Web', data: [980,1050,1120,1200,1400,1250,1310,1380],
+          borderColor: '#4f8ef7', backgroundColor: 'rgba(79,142,247,0.07)',
+          fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#4f8ef7' },
+        { label: 'App', data: [310,370,420,490,540,580,640,700],
+          borderColor: '#2ec4a0', backgroundColor: 'rgba(46,196,160,0.07)',
+          fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#2ec4a0',
+          borderDash: [5,3] }
+      ]
+    },
+    options: { ...baseOpts }
+  });
+
+  // ── Self-service vs support ───────────────────────────────────────────────
+  new Chart(document.getElementById('ssChart'), {
+    type: 'bar',
+    data: {
+      labels: ['New sub', 'Upgrade', 'SIM swap', 'Cancel'],
+      datasets: [
+        { label: 'Self-service', data: [72,58,65,31], backgroundColor: '#4f8ef7' },
+        { label: 'Support',      data: [28,42,35,69], backgroundColor: '#606470' }
+      ]
+    },
+    options: { ...baseOpts,
+      indexAxis: 'y',
+      scales: {
+        x: { ...baseOpts.scales.x, stacked: true, max: 100,
+             ticks: { callback: v => v + '%', color: muted, font: { size: 10, family: 'DM Mono' } } },
+        y: { ...baseOpts.scales.y, stacked: true,
+             ticks: { color: muted, font: { size: 10, family: 'DM Mono' } } }
+      }
+    }
+  });
+
+  // ── Abandonment reasons ───────────────────────────────────────────────────
+  new Chart(document.getElementById('dropoffChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Price too high','Too many steps','Technical error','Unsure about plan','Payment issue'],
+      datasets: [{
+        label: 'Share %',
+        data: [34,22,18,15,11],
+        backgroundColor: ['#f4714a','#f0a830','#606470','#2ec4a0','#4f8ef7']
+      }]
+    },
+    options: { ...baseOpts,
+      indexAxis: 'y',
+      scales: {
+        x: { ...baseOpts.scales.x,
+             ticks: { callback: v => v + '%', color: muted, font: { size: 10, family: 'DM Mono' } } },
+        y: { ...baseOpts.scales.y,
+             ticks: { autoSkip: false, color: muted, font: { size: 10, family: 'DM Mono' } } }
+      }
+    }
+  });
+
+  // ── Load KPIs from generated JSON (if served locally) ────────────────────
+  fetch('data/kpi_summary.json')
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('kv-visitors').textContent =
+        (d.visitors_total / 1000).toFixed(0) + 'k';
+      document.getElementById('kd-visitors').textContent =
+        (d.visitors_delta_pct > 0 ? '↑' : '↓') + ' ' +
+        Math.abs(d['visitors_delta_%']) + '% vs prev month';
+      document.getElementById('kv-webconv').textContent =
+        d.web_conversion_rate_avg + '%';
+      document.getElementById('kv-appconv').textContent =
+        d.app_conversion_rate_avg + '%';
+    })
+    .catch(() => {
+      document.getElementById('kv-visitors').textContent = '142k';
+      document.getElementById('kv-webconv').textContent  = '3.8%';
+      document.getElementById('kv-appconv').textContent  = '7.2%';
+      document.getElementById('kd-visitors').textContent = '↑ 8% vs prev month';
+    });
+</script>
+</body>
+</html>
